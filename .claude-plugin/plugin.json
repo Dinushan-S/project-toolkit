@@ -1,1 +1,1 @@
-{ "name": "project-toolkit", "version": "0.15.1", "description": "Pick a preset of plugins, skills and MCP servers per project; new folders start empty and ask", "license": "MIT", "types": "./types/index.d.ts" }
+{ "name": "project-toolkit", "version": "0.15.2", "description": "Pick a preset of plugins, skills and MCP servers per project; new folders start empty and ask", "license": "MIT", "types": "./types/index.d.ts" }

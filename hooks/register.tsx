@@ -51,6 +51,9 @@ export const mainFromGitFile = (text: string): string | undefined => {
   const m = /gitdir:\s*(.+)/.exec(text)
   if (!m?.[1]) return
   const g = m[1].trim().split('/').join(BS)
+  // The file may come from a stranger: only a plain path on a local drive is ever read. A
+  // network path would make Windows sign in to whatever server it names.
+  if (!/^[a-z]:\\[^:]*$/i.test(g) || g.split(BS).includes('..')) return
   const i = g.toLowerCase().lastIndexOf(BS + '.git' + BS + 'worktrees' + BS)
   return i > 0 ? g.slice(0, i) : undefined
 }

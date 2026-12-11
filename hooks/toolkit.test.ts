@@ -239,3 +239,21 @@ test('a folder that only claims to be a worktree does not get that repo\'s choic
   expect(!!(await ui.find({ type: 'Text', text: /from web$/ }))).toBe(false)
   await ui.unmount()
 })
+
+test('a .git file cannot make the toolkit read a network or odd path', async ($, on) => {
+  for (const bad of ['//evil/share/.git/worktrees/x', '\\\\evil\\share\\.git\\worktrees\\x', '\\\\?\\UNC\\evil\\s\\.git\\worktrees\\x', '../m/.git/worktrees/x', 'C:/a/../b/.git/worktrees/x', 'C:/a/.git/worktrees/x/../../y'])
+    expect(mainFromGitFile('gitdir: ' + bad)).toBe(undefined)
+  const reads: string[] = []
+  on('session.root', () => ({ value: 'C:\\dl' }))
+  on('env.get', (_, e) => ({ value: e.name === 'USERPROFILE' ? 'C:\\h' : undefined }))
+  on('fs.read', (_, e) => { reads.push(e.path); if (e.path === 'C:\\dl\\.git') return { value: 'gitdir: //evil/share/.git/worktrees/x\n' }; throw new Error('ENOENT') })
+  on('fs.list', () => { throw new Error('ENOENT') })
+  on('fs.exists', (_, e) => ({ value: e.path === 'C:\\dl\\.git' }))
+  const ui = await $.ui.mount({
+    plugin: 'project-toolkit', component: 'Pane', requestId: 'project-toolkit', surface: 'desktop',
+    props: { title: 'Toolkit', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  })
+  expect(reads).toContain('C:\\dl\\.git')
+  expect(reads.filter(p => p.includes('evil'))).toEqual([])
+  await ui.unmount()
+})
