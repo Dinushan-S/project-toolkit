@@ -1,3 +1,5 @@
+<img src=".claude-plugin/icon.png" alt="" width="96">
+
 # project-toolkit
 
 A Claude Code mod for choosing which plugins, skills and MCP servers each project loads.
