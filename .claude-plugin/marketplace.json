@@ -1,0 +1,1 @@
+{ "name": "project-toolkit-local", "owner": { "name": "local" }, "plugins": [{ "name": "project-toolkit", "source": "./" }] }
