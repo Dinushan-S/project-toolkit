@@ -201,3 +201,41 @@ test('a project file with a typo is left exactly as it was', async ($, on) => {
   expect(wrote).toEqual(['C:\\h\\.claude-toolkit\\projects.json'])
   await ui.unmount()
 })
+
+test('a real worktree uses its main repo\'s choice', async ($, on) => {
+  const files: Record<string, string> = {
+    'C:\\wt\\.git': 'gitdir: C:/web/.git/worktrees/wt\n',
+    'C:\\web\\.git\\worktrees\\wt\\gitdir': 'C:/wt/.git\n',
+    'C:\\h\\.claude-toolkit\\projects.json': JSON.stringify({ 'c:\\web': { plugins: [], skills: [], mcp: [] } }),
+  }
+  on('session.root', () => ({ value: 'C:\\wt' }))
+  on('env.get', (_, e) => ({ value: e.name === 'USERPROFILE' ? 'C:\\h' : undefined }))
+  on('fs.read', (_, e) => { const t = files[e.path]; if (t === undefined) throw new Error('ENOENT'); return { value: t } })
+  on('fs.list', () => { throw new Error('ENOENT') })
+  on('fs.exists', (_, e) => ({ value: e.path in files }))
+  const ui = await $.ui.mount({
+    plugin: 'project-toolkit', component: 'Pane', requestId: 'project-toolkit', surface: 'desktop',
+    props: { title: 'Toolkit', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  })
+  expect(!!(await ui.find({ type: 'Text', text: /from web$/ }))).toBe(true)
+  await ui.unmount()
+})
+
+test('a folder that only claims to be a worktree does not get that repo\'s choice', async ($, on) => {
+  const files: Record<string, string> = {
+    'C:\\wt\\.git': 'gitdir: C:/web/.git/worktrees/wt\n',
+    'C:\\web\\.git\\worktrees\\wt\\gitdir': 'C:/other/.git\n',
+    'C:\\h\\.claude-toolkit\\projects.json': JSON.stringify({ 'c:\\web': { plugins: [], skills: [], mcp: [] } }),
+  }
+  on('session.root', () => ({ value: 'C:\\wt' }))
+  on('env.get', (_, e) => ({ value: e.name === 'USERPROFILE' ? 'C:\\h' : undefined }))
+  on('fs.read', (_, e) => { const t = files[e.path]; if (t === undefined) throw new Error('ENOENT'); return { value: t } })
+  on('fs.list', () => { throw new Error('ENOENT') })
+  on('fs.exists', (_, e) => ({ value: e.path in files }))
+  const ui = await $.ui.mount({
+    plugin: 'project-toolkit', component: 'Pane', requestId: 'project-toolkit', surface: 'desktop',
+    props: { title: 'Toolkit', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  })
+  expect(!!(await ui.find({ type: 'Text', text: /from web$/ }))).toBe(false)
+  await ui.unmount()
+})

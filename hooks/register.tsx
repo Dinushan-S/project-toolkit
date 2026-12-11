@@ -157,7 +157,13 @@ const candidates = async ($: $T) => { await paths($); return candidatesP ??= (as
     const g = join(d, '.git')
     if (await $.fs.exists(g)) {
       out.push(d)
-      try { const main = mainFromGitFile(await $.fs.read(g)); if (main) out.push(main) } catch { /* a .git dir */ }
+      try {
+        const file = await $.fs.read(g)
+        const main = mainFromGitFile(file)
+        // Any folder can claim to be a worktree; only a real one is named back by the main repo.
+        const back = main && await $.fs.read(join((/gitdir:\s*(.+)/.exec(file)?.[1] ?? '').trim().split('/').join(BS), 'gitdir'))
+        if (main && back && norm(back.trim()) === norm(g)) out.push(main)
+      } catch { /* a .git dir, or a claim the main repo does not confirm */ }
       break
     }
     const up = d.slice(0, d.lastIndexOf(BS))
